@@ -22,7 +22,7 @@ const ToastContainer = () => {
   return (
     <>
       {toastMessage && (
-        <Toast className="fixed bottom-2 right-2 transition-all duration-200 z-50">
+        <Toast className="fixed bottom-2 left-2 max-w-[calc(100vw-6rem)] transition-all duration-200 z-50">
           {toastType === "success" && (
             <div className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-green-100 text-green-500 dark:bg-green-700 dark:text-green-200">
               <HiCheck className="h-5 w-5" />

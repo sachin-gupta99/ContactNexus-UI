@@ -15,6 +15,13 @@ export default defineConfig({
         target: "http://localhost:8080",
         changeOrigin: true,
       },
+      // ContactNexus-AI (chat). Its own prefix so it can't collide with the
+      // Service's /api; vercel.json does the same rewrite in prod.
+      "/ai": {
+        target: "http://localhost:8081",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai/, "/api"),
+      },
     },
   },
   css: {

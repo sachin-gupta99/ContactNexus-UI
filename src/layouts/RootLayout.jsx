@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import Navbar from "../components/Navbar";
 import FooterLayout from "../components/FooterLayout";
+import ChatLauncher from "../components/chat/ChatLauncher";
 import { router } from "../router";
 import { refreshAccessToken } from "../api/axiosInstance";
 import { userActions } from "../store/user";
@@ -11,6 +12,7 @@ const RootLayout = () => {
   const location = useLocation();
   const path = location.pathname;
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.user);
   const [bootstrapped, setBootstrapped] = useState(false);
 
   useEffect(() => {
@@ -68,6 +70,8 @@ const RootLayout = () => {
         <Outlet />
       </main>
       <FooterLayout />
+      {/* Keyed by user so signing out (or in as someone else) clears the chat. */}
+      {user && <ChatLauncher key={user.id ?? user.email} />}
     </div>
   );
 };
