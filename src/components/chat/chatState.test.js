@@ -49,3 +49,32 @@ describe("chatReducer", () => {
     expect(chatReducer(s, { type: "retry", id: "u1" })).toBe(s);
   });
 });
+
+describe("chatReducer history", () => {
+  const saved = [
+    { id: "h0", role: "user", text: "who is Asha?" },
+    { id: "h1", role: "assistant", text: "A contact." },
+  ];
+
+  it("history fills an empty transcript", () => {
+    const s = chatReducer(initialChatState, { type: "history", messages: saved });
+    expect(s.messages).toEqual(saved);
+    expect(s.pending).toBe(false);
+  });
+
+  it("ignores history once the user has started chatting", () => {
+    const s = send(initialChatState, "u1", "hi");
+    expect(chatReducer(s, { type: "history", messages: saved })).toBe(s);
+  });
+
+  it("cleared empties the transcript", () => {
+    let s = chatReducer(initialChatState, { type: "history", messages: saved });
+    s = chatReducer(s, { type: "cleared" });
+    expect(s).toEqual(initialChatState);
+  });
+
+  it("ignores cleared while a reply is pending", () => {
+    const s = send(initialChatState, "u1", "hi");
+    expect(chatReducer(s, { type: "cleared" })).toBe(s);
+  });
+});
