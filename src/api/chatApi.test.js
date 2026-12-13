@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSend, chatErrorMessage } from "./chatApi";
+import { canSend, chatErrorMessage, toTranscript } from "./chatApi";
 
 describe("canSend", () => {
   it("rejects empty and whitespace-only messages", () => {
@@ -41,5 +41,23 @@ describe("chatErrorMessage", () => {
 
   it("falls back to a generic message", () => {
     expect(chatErrorMessage(http(500, {}))).toBe("Something went wrong. Try again.");
+  });
+});
+
+describe("toTranscript", () => {
+  it("maps saved turns to transcript messages in order, with unique ids", () => {
+    const out = toTranscript([
+      { role: "user", content: "hi", createdAt: "2026-12-13T10:00:00Z" },
+      { role: "assistant", content: "hello", createdAt: "2026-12-13T10:00:01Z" },
+    ]);
+    expect(out.map(({ role, text }) => ({ role, text }))).toEqual([
+      { role: "user", text: "hi" },
+      { role: "assistant", text: "hello" },
+    ]);
+    expect(new Set(out.map((m) => m.id)).size).toBe(2);
+  });
+
+  it("treats a missing list as no history", () => {
+    expect(toTranscript(undefined)).toEqual([]);
   });
 });

@@ -39,3 +39,16 @@ export const sendChatMessage = async (message) => {
   );
   return res.data.reply;
 };
+
+// Saved turns ({ role, content, createdAt }, oldest first) as transcript messages.
+export const toTranscript = (turns) =>
+  (turns ?? []).map((turn, i) => ({ id: `history-${i}`, role: turn.role, text: turn.content }));
+
+export const fetchChatHistory = async () => {
+  const res = await axiosInstance.get("/ai/v1/chat/history", { timeout: CHAT_TIMEOUT_MS });
+  return toTranscript(res.data.messages);
+};
+
+export const clearChatHistory = async () => {
+  await axiosInstance.delete("/ai/v1/chat/history", { timeout: CHAT_TIMEOUT_MS });
+};

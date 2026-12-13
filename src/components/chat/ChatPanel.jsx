@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { IoClose, IoRefresh, IoSend, IoSparkles } from "react-icons/io5";
+import { IoClose, IoRefresh, IoSend, IoSparkles, IoTrashOutline } from "react-icons/io5";
 import { COUNTER_THRESHOLD, MAX_CHAT_LENGTH, canSend } from "../../api/chatApi";
 
 const GREETING = "Hi! I'm the ContactNexus assistant. Ask me anything.";
@@ -36,8 +36,22 @@ const TypingDots = () => (
  * The floating assistant panel. Stateless about the conversation: ChatLauncher
  * owns the transcript so it survives the panel closing.
  */
-const ChatPanel = ({ messages, pending, slow, onSend, onRetry, onClose }) => {
+const ChatPanel = ({
+  messages,
+  pending,
+  slow,
+  onSend,
+  onRetry,
+  onClose,
+  historyLoading,
+  historyFailed,
+  onReloadHistory,
+  onClear,
+  clearing,
+  clearFailed,
+}) => {
   const [text, setText] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
@@ -49,7 +63,12 @@ const ChatPanel = ({ messages, pending, slow, onSend, onRetry, onClose }) => {
     // scrollTop, not scrollIntoView: that would also scroll the page behind the panel.
     const list = listRef.current;
     if (list) list.scrollTop = list.scrollHeight;
-  }, [messages, pending, slow]);
+  }, [messages, pending, slow, historyLoading]);
+
+  // Close the confirm strip once the clear lands (the transcript empties).
+  useEffect(() => {
+    if (messages.length === 0) setConfirmClear(false);
+  }, [messages.length]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -89,18 +108,67 @@ const ChatPanel = ({ messages, pending, slow, onSend, onRetry, onClose }) => {
           <IoSparkles className="h-5 w-5 text-blue-300" />
           AI Assistant
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close AI assistant"
-          className="rounded-full p-1 text-gray-200 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <IoClose className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              disabled={pending || clearing}
+              aria-label="Clear chat"
+              title="Clear chat"
+              className="rounded-full p-1 text-gray-200 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+            >
+              <IoTrashOutline className="h-5 w-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close AI assistant"
+            className="rounded-full p-1 text-gray-200 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <IoClose className="h-5 w-5" />
+          </button>
+        </div>
       </div>
+
+      {confirmClear && messages.length > 0 && (
+        <div className="flex items-center justify-between gap-2 border-b border-gray-200 bg-amber-50 px-4 py-2 text-xs text-gray-700">
+          <span>{clearFailed ? "Couldn't clear the chat. Try again?" : "Delete this conversation for good?"}</span>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={onClear}
+              disabled={pending || clearing}
+              className="rounded-md bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {clearing ? "Clearing…" : "Clear"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmClear(false)}
+              disabled={clearing}
+              className="rounded-md px-2 py-1 font-medium text-gray-600 hover:bg-gray-200 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-gray-50 p-4">
         <Bubble role="assistant">{GREETING}</Bubble>
+        {historyLoading && messages.length === 0 && (
+          <p className="text-center text-xs text-gray-500">Loading earlier messages…</p>
+        )}
+        {historyFailed && messages.length === 0 && (
+          <p className="text-center text-xs text-gray-500">
+            {"Couldn't load earlier messages. "}
+            <button type="button" onClick={onReloadHistory} className="font-medium text-blue-700 hover:underline">
+              Retry
+            </button>
+          </p>
+        )}
         {messages.map((m) => (
           <div key={m.id} className="space-y-1">
             <Bubble role={m.role}>{m.text}</Bubble>

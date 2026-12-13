@@ -2,6 +2,9 @@
 //   { id, role: "user" | "assistant", text, error? }
 // Only one reply can be pending at a time; send/retry while pending are ignored,
 // which is what stops a held-down Enter from sending twice.
+// "history" seeds the transcript with the saved conversation, but only while the
+// user hasn't sent anything yet: a late history load must not reorder or
+// duplicate turns they've just had.
 
 export const initialChatState = { messages: [], pending: false };
 
@@ -37,6 +40,12 @@ export const chatReducer = (state, action) => {
         pending: true,
       };
     }
+    case "history":
+      if (state.messages.length > 0) return state;
+      return { ...state, messages: action.messages };
+    case "cleared":
+      if (state.pending) return state;
+      return initialChatState;
     default:
       return state;
   }
